@@ -28,9 +28,16 @@ const fixtureServer = [
   'print(http.server_port, flush=True)',
   'http.serve_forever()',
 ].join('\n');
-const python = spawn(process.env.OVERLAY_PYTHON || 'python', ['-c', fixtureServer], {
-  windowsHide: true, env: { ...process.env, LOCALAPPDATA: temp },
+const python = spawn(process.env.OVERLAY_PYTHON || 'python', ['-'], {
+  windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'],
+  env: { ...process.env, LOCALAPPDATA: join(temp, 'fixture') },
 });
+python.stdin.end(fixtureServer + '\n');
+const serverReady = Promise.race([
+  once(python.stdout, 'data'),
+  once(python, 'exit').then(([code]) => { throw new Error('Fixture server exited with code ' + code); }),
+  delay(30000, [], { ref: false }),
+]);
 const chrome = spawn(chromePath, ['--headless', '--disable-gpu', '--no-first-run',
   '--no-default-browser-check', '--disable-background-networking', '--disable-component-update',
   '--remote-debugging-port=0', '--user-data-dir=' + temp, 'about:blank'],
@@ -38,12 +45,12 @@ const chrome = spawn(chromePath, ['--headless', '--disable-gpu', '--no-first-run
 let socket;
 
 try {
-  const [portData] = await Promise.race([once(python.stdout, 'data'), delay(6000).then(() => [])]);
+  const [portData] = await serverReady;
   const port = Number(portData?.toString().trim());
   assert(port > 0, 'Fixture server did not start');
   const site = 'http://127.0.0.1:' + port;
   const portFile = join(temp, 'DevToolsActivePort');
-  for (let attempt = 0; attempt < 100 && !existsSync(portFile); attempt += 1) await delay(100);
+  for (let attempt = 0; attempt < 300 && !existsSync(portFile); attempt += 1) await delay(100);
   const devtoolsPort = Number((await readFile(portFile, 'utf8')).split('\n')[0]);
   const devtools = 'http://127.0.0.1:' + devtoolsPort;
   const target = await (await fetch(devtools + '/json/new?about:blank', { method: 'PUT' })).json();
