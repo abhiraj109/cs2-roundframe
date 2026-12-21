@@ -25,7 +25,7 @@ echo.
 echo Starting Roundframe for CS2...
 echo OBS Browser Source: http://127.0.0.1:3000/
 echo Browser Source size: 640 x 180
-echo One-time fallback setup: http://127.0.0.1:3000/settings
+echo Overlay setup and preview: http://127.0.0.1:3000/settings
 echo.
 %PYEXE% server.py %*
 set "OVERLAY_EXIT=%ERRORLEVEL%"

@@ -32,7 +32,8 @@ jobs:
         run: python scripts/build_release.py
 
   javascript:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -40,11 +41,17 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
       - name: JavaScript syntax
+        shell: bash
         run: |
           node --check web/app.js
           node --check web/settings.js
           node --check tests/browser_smoke.mjs
+      - name: Test the overlay and Settings in headless Chrome
+        run: node tests/browser_smoke.mjs
 
   secrets:
     runs-on: ubuntu-latest

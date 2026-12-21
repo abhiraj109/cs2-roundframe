@@ -1,5 +1,13 @@
 # Windows verification
 
+## Overlay setup redesign (unreleased)
+
+On Windows with Python 3.12.10, all 20 unit and loopback tests passed, including split final scores, account changes and interrupted provider reads. The isolated PowerShell installer checks also passed.
+
+The Chrome smoke test used synthetic Steam and GSI data and a mock Leetify provider. It checked the 640 × 180 transparent source, simulated OBS scaling, sample and live previews, copy behavior with a stub clipboard, SteamID visibility, account validation, reset and sync. Settings fit at widths of 320, 390, 800, 1024 and 1366 pixels. Live CS2, a real Leetify account and rendering inside OBS still need an end-to-end check.
+
+## Previous Windows release
+
 Release candidate 4.1.0, tested November 17, 2026 on Windows 11 25H2. Tests used synthetic accounts and mock Leetify responses.
 
 | Check | Result |

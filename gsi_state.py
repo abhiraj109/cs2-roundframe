@@ -111,6 +111,12 @@ class GameState:
             self.match_id = self.local_team = ""
             self.finished = False
 
+        # A terminal score can arrive in pieces. Never carry a live score
+        # across the boundary and mistake it for the missing final side.
+        if phase in GAME_OVER and old_map.get("phase") not in GAME_OVER:
+            for side in ("team_ct", "team_t"):
+                section(old_map.get(side)).pop("score", None)
+
         # Retain known fields for partial updates. Omitted fields named in "previously"
         # are removed when Valve reports that an entire map section disappeared.
         for key in ("provider", "map", "round", "player"):
@@ -144,8 +150,6 @@ class GameState:
             self.match_id = self.match_id or uuid4().hex
             self.local_team = team
         if phase not in GAME_OVER or not self.match_id or self.finished or self.local_team != team:
-            return None
-        if any(count(section(incoming_map.get(side)).get("score")) is None for side in ("team_ct", "team_t")):
             return None
         ct = count(section(current_map.get("team_ct")).get("score"))
         t = count(section(current_map.get("team_t")).get("score"))

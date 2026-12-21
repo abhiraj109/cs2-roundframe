@@ -5,6 +5,7 @@ import tempfile
 import threading
 import unittest
 from email.message import Message
+from http.client import IncompleteRead
 from http.server import ThreadingHTTPServer
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError, URLError
@@ -128,9 +129,16 @@ class ProviderTests(unittest.TestCase):
         sync.step(STEAM_ID, 340)
         self.assertEqual(provider.fetch.call_count, 2)
 
+    def test_interrupted_response_recovers_without_restarting_sync(self):
+        profile = {"steam64_id": STEAM_ID, "ranks": {"premier": 18300}}
+        with patch("providers.http_json", side_effect=[IncompleteRead(b"partial"), profile, []]):
+            sync = ProfileSync(LeetifyProvider())
+            self.assertEqual(sync.step(STEAM_ID, 1000)["status"], "unavailable")
+            self.assertEqual(sync.step(STEAM_ID, 1060)["status"], "online")
+
     def test_match_endpoint_failure_keeps_previous_verified_history(self):
         profile = {"steam64_id": STEAM_ID, "privacy_mode": "public", "ranks": {"premier": 19309}}
-        for failure in (TimeoutError(), {"unexpected": []}):
+        for failure in (TimeoutError(), IncompleteRead(b"partial"), {"unexpected": []}):
             with self.subTest(failure=failure), patch("providers.http_json", side_effect=[
                 profile, [detail("15")], profile, failure,
             ]):
@@ -197,6 +205,17 @@ class GsiTests(unittest.TestCase):
             self.assertEqual(len(history.recent(STEAM_ID)), 20)
             self.assertEqual(history.recent(STEAM_ID)[-1]["finished_at"], 1005)
 
+    def test_final_scores_arriving_separately_do_not_use_live_scores(self):
+        game = GameState()
+        game.ingest(deepcopy(SAMPLE), 100)
+        self.assertIsNone(game.ingest({"map": {"phase": "gameover", "team_t": {"score": 12}}}, 105))
+        self.assertNotIn("score", game.data["map"]["team_ct"])
+        self.assertIsNone(game.ingest({"player": {"team": "CT"}}, 106))
+        match = game.ingest({"map": {"team_ct": {"score": 13}}}, 107)
+        self.assertEqual(match[5:8], ("win", 13, 12))
+        game.complete(match[5])
+        self.assertIsNone(game.ingest(final_payload(), 108))
+
     def test_spectating_expiry_and_match_transition(self):
         game = GameState()
         sample = deepcopy(SAMPLE)
@@ -225,8 +244,9 @@ class HttpTests(unittest.TestCase):
         for key, value in {
             "HISTORY": MatchHistory(Path(self.tmp) / "history.sqlite3"),
             "SETTINGS_FILE": Path(self.tmp) / "settings.json", "GAME": GameState(),
-            "TEST_GAME": GameState(), "PROFILE_STATE": server.empty_profile(), "LOCAL_HISTORY": {},
-            "detect_steam_id": lambda: "",
+            "TEST_GAME": GameState(), "PROFILE_STATE": server.empty_profile(), "LOCAL_HISTORY": {}, "LOCAL_NAME": "",
+            "PROFILE_REFRESH_EVENT": threading.Event(),
+            "detect_steam_id": lambda: "", "login_users": lambda: iter(()),
         }.items():
             fake = patch.object(server, key, value)
             fake.start()
@@ -261,6 +281,15 @@ class HttpTests(unittest.TestCase):
         self.request("/gsi", final_payload())
         self.assertEqual(json.loads(self.request("/api/state"))["data"]["result"], "win")
         self.assertEqual(len(server.HISTORY.recent(STEAM_ID)), 1)
+
+    def test_saved_override_hides_previous_profile_immediately(self):
+        server.PROFILE_STATE = server.empty_profile(STEAM_ID, "online")
+        server.PROFILE_STATE.update(name="Previous", premier_rating=15000)
+        self.request("/api/settings", {"steam_id": OTHER_ID})
+        profile = json.loads(self.request("/api/overlay"))["profile"]
+        self.assertEqual(profile["steam_id"], OTHER_ID)
+        self.assertEqual(profile["name"], "")
+        self.assertIsNone(profile["premier_rating"])
 
     def test_bad_payloads_and_external_origin(self):
         # For header-only rejections, avoid racing Windows socket close against a body upload.

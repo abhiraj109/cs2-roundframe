@@ -11,9 +11,16 @@ A clean, compact CS2 Premier profile overlay for OBS on Windows 10 and 11. Round
 1. Install [Python 3.10 or newer](https://www.python.org/downloads/windows/) and [OBS Studio](https://obsproject.com/download). Enable the Python launcher or add Python to PATH.
 2. Download the latest **Windows ZIP** from [GitHub Releases](https://github.com/abhiraj109/cs2-roundframe/releases/latest) and extract it to a permanent folder.
 3. Run `setup_once.bat` to install the CS2 Game State Integration (GSI) config. Run `run_overlay.bat`, then fully restart CS2.
-4. In OBS, add a **Browser** source with URL `http://127.0.0.1:3000/`, width **640** and height **180**. Leave **Local file** off.
+4. Open `http://127.0.0.1:3000/settings` on the same PC. Check Steam detection, choose whether to hide your SteamID and click **Copy URL**.
+5. In OBS, add a **Browser** source. Paste the URL, set width to **640** and height to **180**, and leave **Local file** off.
 
 Open `http://127.0.0.1:3000/?demo=1` to preview fictional data. For setup screenshots, scaling, updates and uninstall steps, see the [Windows installation guide](docs/INSTALLATION.md). Use `stop_overlay.bat` to stop the server.
+
+### Overlay setup
+
+Switch between **Sample** and **Live** to check the overlay before streaming. The background appears only in Settings. **Copy URL** always targets the live source, even while you preview sample data. If you change the SteamID switch, paste the new URL into OBS.
+
+![Roundframe setup showing the sample overlay, Steam account controls, data sources and OBS URL](assets/screenshots/settings.png)
 
 ## What it shows
 
@@ -43,7 +50,7 @@ The server listens on `127.0.0.1:3000`; CS2 Game State data is sent to your own 
 
 ## Development
 
-Roundframe uses Python's standard library and does not require `pip install`. Run `run_tests.bat` on Windows, or `python -m unittest discover -s tests -v`. See [contributing](CONTRIBUTING.md) and [test results](docs/TEST_RESULTS.md). The GitHub Actions checks run the Windows test matrix, browser JavaScript syntax check, packaging check and secret scan.
+Roundframe uses Python's standard library and does not require `pip install`. Run `run_tests.bat` on Windows, or `python -m unittest discover -s tests -v`. See [contributing](CONTRIBUTING.md) and [test results](docs/TEST_RESULTS.md). The GitHub Actions checks run the Windows test matrix, JavaScript syntax and Chrome browser checks, packaging check and secret scan.
 
 ## License and attribution
 

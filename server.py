@@ -73,6 +73,7 @@ def save_settings(values: dict[str, Any]) -> dict[str, Any]:
         temporary = SETTINGS_FILE.with_suffix(".tmp")
         temporary.write_text(json.dumps(cleaned, indent=2), encoding="utf-8")
         temporary.replace(SETTINGS_FILE)
+        select_profile(get_steam_id(cleaned))
     PROFILE_REFRESH_EVENT.set()
     return cleaned
 
@@ -190,27 +191,33 @@ def local_history(steam_id: str) -> dict:
             "history_updated_at": rows[0]["finished_at"] if rows else None}
 
 
-def profile_worker(offline: bool = False) -> None:
+def select_profile(steam_id: str) -> None:
+    """Switch identity under SETTINGS_LOCK, even while the old provider request is in flight."""
     global PROFILE_STATE, LOCAL_HISTORY, LOCAL_NAME
+    with PROFILE_LOCK:
+        if steam_id == PROFILE_STATE["steam_id"]:
+            return
+        PROFILE_STATE = empty_profile(steam_id, "syncing")
+        LOCAL_HISTORY = local_history(steam_id)
+        LOCAL_NAME = next((name for group in login_users() for _, _, account, name in group
+                           if name and account == steam_id), "") if steam_id else ""
+
+
+def profile_worker(offline: bool = False) -> None:
+    global PROFILE_STATE
     sync = None if offline else ProfileSync(LeetifyProvider())
-    selected = None
     while True:
-        steam_id = get_steam_id()
         forced = PROFILE_REFRESH_EVENT.is_set()
         PROFILE_REFRESH_EVENT.clear()
-        if steam_id != selected:
-            name = next((name for group in login_users() for _, _, account, name in group
-                         if name and account == steam_id), "") if steam_id else ""
-            with PROFILE_LOCK:
-                PROFILE_STATE = empty_profile(steam_id, "syncing")
-                LOCAL_HISTORY = local_history(steam_id)
-                LOCAL_NAME = name
-            selected = steam_id
+        with SETTINGS_LOCK:
+            steam_id = get_steam_id()
+            select_profile(steam_id)
         result = (sync.step(steam_id, time.time(), forced) if sync else
                   empty_profile(steam_id, "offline", "Leetify sync disabled for this session."))
-        if get_steam_id() == steam_id:
-            with PROFILE_LOCK:
-                PROFILE_STATE = result
+        with SETTINGS_LOCK:
+            if get_steam_id() == steam_id:
+                with PROFILE_LOCK:
+                    PROFILE_STATE = result
         PROFILE_REFRESH_EVENT.wait(5)
 
 
@@ -310,7 +317,9 @@ class Handler(BaseHTTPRequestHandler):
         if not path.is_file():
             return send_json(self, {"error": "File not found"}, 404)
         body = path.read_bytes()
-        content_type = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
+        # File associations can override MIME types on Windows.
+        types = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp"}
+        content_type = types.get(path.suffix) or mimetypes.guess_type(str(path))[0] or "application/octet-stream"
         if content_type.startswith("text/") or content_type == "application/javascript":
             content_type += "; charset=utf-8"
         self.send_response(200)
@@ -398,6 +407,7 @@ def main() -> None:
         except OSError:
             raise SystemExit("Could not create the per-user CS2PremierOverlay data folder.")
         threading.Thread(target=profile_worker, args=(args.offline,), name="profile-sync", daemon=True).start()
+        log.info("Overlay setup and preview at http://%s:%s/settings", HOST, PORT)
         log.info("OBS Browser Source at http://%s:%s/ (640 × 180). Ctrl+C stops the server.", HOST, PORT)
         try:
             server.serve_forever()

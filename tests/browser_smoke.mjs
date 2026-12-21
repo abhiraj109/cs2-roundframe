@@ -16,6 +16,14 @@ const fixtureServer = [
   'from http.server import ThreadingHTTPServer',
   'import server',
   'server.detect_steam_id = lambda: ""',
+  'server.login_users = lambda: iter(())',
+  'server.DATA_DIR.mkdir(parents=True, exist_ok=True)',
+  'from providers import parse_profile',
+  'def fixture_profile(self, account):',
+  '    profile = parse_profile({"name": "Astra", "ranks": {"premier": 18420}}, account)',
+  '    return dict(profile, match_details=True)',
+  'server.LeetifyProvider.fetch = fixture_profile',
+  'server.threading.Thread(target=server.profile_worker, daemon=True).start()',
   'http = ThreadingHTTPServer((server.HOST, 0), server.Handler)',
   'print(http.server_port, flush=True)',
   'http.serve_forever()',
@@ -62,6 +70,14 @@ try {
     assert(!result.exceptionDetails, JSON.stringify(result.exceptionDetails));
     return result.result.value;
   };
+  async function waitFor(expression) {
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (await evaluate(expression)) return;
+      await delay(100);
+    }
+    assert.fail('Timed out waiting for ' + expression);
+  }
+
   async function navigate(url, width, height, deviceScaleFactor = 1) {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
     const loaded = new Promise((resolve) => {
@@ -128,17 +144,80 @@ try {
   console.log('Native OBS source: 640 × 180, DPR 1, transparent PNG, no scroll or CSS transform.');
 
   await navigate(site + '/', 640, 180, 2);
-  await delay(400);
+  await waitFor("document.getElementById('updated').textContent === 'Waiting for Steam'");
   assert.deepEqual(await evaluate(`[
     innerWidth, innerHeight, devicePixelRatio, document.querySelector('.widget').offsetWidth,
     document.getElementById('rating').textContent, document.getElementById('sample').hidden
   ]`), [640, 180, 2, 640, '—', true]);
   await navigate(site + '/?gsi-test=1', 640, 180);
-  await delay(200);
   assert(await evaluate("!document.getElementById('sample').hidden"));
-  await navigate(site + '/settings', 800, 720);
-  await delay(300);
-  assert(await evaluate("document.getElementById('save') && document.getElementById('refresh')"));
+  const sample = JSON.parse(await readFile('examples/sample_gsi_payload.json', 'utf8'));
+  const steamID = sample.provider.steamid;
+  const send = (path, data) => fetch(site + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+  });
+  assert((await send('/gsi/test', sample)).ok);
+  await waitFor("document.getElementById('score').textContent === 'CT 8 – 5 T'");
+  assert(await evaluate("document.getElementById('kda').textContent === '18/9/4 KDA'"));
+
+  await navigate(site + '/settings', 1366, 900);
+  const el = (id) => `document.getElementById('${id}')`;
+  await waitFor(`!${el('save')}.disabled`);
+  assert.equal(await evaluate(`${el('url')}.value`), site + '/');
+  assert.equal(await evaluate(`${el('preview')}.contentWindow.innerWidth`), 640);
+  assert.equal(await evaluate(`${el('preview')}.contentDocument.getElementById('name').textContent`), 'Astra');
+  await evaluate(`${el('guide')}.click()`);
+  assert(await evaluate(`${el('help')}.open`));
+  await evaluate(`${el('help')}.close(); ${el('hide-id')}.click()`);
+  const privateUrl = site + '/?hide-id=1';
+  assert.equal(await evaluate(`${el('url')}.value`), privateUrl);
+  assert.equal(await evaluate(`${el('open')}.href`), privateUrl);
+  // Stub clipboard writes so QA never changes the user's clipboard.
+  await evaluate(`Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async value => { window.copied = value; } },
+  }); ${el('copy')}.click()`);
+  assert.equal(await evaluate('window.copied'), privateUrl);
+
+  const saveAccount = async (value) => {
+    await evaluate(`${el('steam-id')}.value = ${JSON.stringify(value)};
+      ${el('steam-id')}.dispatchEvent(new Event('input')); ${el('save')}.click()`);
+    await waitFor(`!${el('save')}.disabled`);
+  };
+  await saveAccount('123');
+  assert.equal(await evaluate(`${el('steam-id')}.getAttribute('aria-invalid')`), 'true');
+  await saveAccount('https://steamcommunity.com/profiles/' + steamID + '/');
+  assert.equal(await evaluate(`${el('steam-id')}.value`), steamID);
+  assert.equal(await evaluate(`${el('feedback')}.textContent`), 'Account saved.');
+  await waitFor(`!${el('refresh')}.disabled`);
+  await evaluate(`${el('refresh')}.click()`);
+  await waitFor(`${el('sync-status')}.dataset.state === 'ok'`);
+  await evaluate(`${el('live')}.click()`);
+  await waitFor(`${el('preview')}.contentWindow.location.href === '${privateUrl}' &&
+    ${el('preview')}.contentDocument.getElementById('rating')?.textContent === '18,420'`);
+  assert(await evaluate(`${el('preview')}.contentDocument.getElementById('account').hidden`));
+  assert(await evaluate(`!${el('preview')}.contentDocument.getElementById('attribution').hidden`));
+  assert((await send('/gsi', sample)).ok);
+  await navigate(site + '/', 640, 180);
+  await waitFor(`${el('account')}.textContent === 'SteamID ${steamID}'`);
+  assert(await evaluate(`!${el('phase')}.hidden && ${el('map')}.textContent === 'Mirage' &&
+    ${el('mode')}.textContent === 'Matchmaking' &&
+    ${el('map')}.scrollWidth === ${el('map')}.clientWidth`), 'Map should fit next to a full live score');
+
+  for (const width of [320, 390, 800, 1024]) {
+    await navigate(site + '/settings', width, 780);
+    await waitFor(`!${el('save')}.disabled`);
+    await waitFor(`${el('preview')}.style.transform !== ''`);
+    assert(await evaluate(`document.documentElement.scrollWidth === document.documentElement.clientWidth &&
+      ${el('preview')}.getBoundingClientRect().right <= innerWidth &&
+      ${el('preview')}.contentWindow.innerWidth === 640`), `Preview should fit at ${width}px`);
+  }
+  await evaluate(`${el('steam-id')}.value = 'unfinished';
+    ${el('steam-id')}.dispatchEvent(new Event('input')); ${el('refresh')}.click()`);
+  await waitFor(`!${el('refresh')}.disabled`);
+  assert.equal(await evaluate(`${el('steam-id')}.value`), 'unfinished');
+  await saveAccount('');
+  assert.equal(await evaluate(`${el('feedback')}.textContent`), 'Automatic detection enabled.');
+  console.log('Settings: preview, URL privacy, account validation, save/reset, sync and responsive layout passed.');
 
   for (const [width, height] of [[1920, 1080], [2560, 1440], [3840, 2160]]) {
     await navigate(site + '/?demo=1', width, height);
