@@ -5,26 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Roundframe for CS2</title>
-  <link rel="stylesheet" href="./web/styles.css">
-  <script defer src="./web/app.js"></script>
+  <link rel="icon" href="/web/mark.svg">
+  <link rel="stylesheet" href="/web/styles.css">
+  <script defer src="/web/app.js"></script>
 </head>
 <body>
   <main class="widget" id="widget" data-band="unrated" aria-label="Roundframe for CS2 player statistics">
     <header class="top-row">
-      <div class="brand">
-        <span class="brand-mark">CS2</span>
-        <span>ROUND<b>FRAME</b></span>
-      </div>
-      <span class="season" title="Valve Premier season verified November 2026">SEASON 5</span>
-      <span class="sample" id="sample" hidden>SAMPLE DATA</span>
+      <div class="brand"><img src="/web/mark.svg" width="25" height="22" alt="">ROUND<span>FRAME</span></div>
+      <span class="season">CS2 <b>/</b> SEASON 5</span>
+      <span class="sample" id="sample" hidden>Sample data</span>
       <a class="attribution" id="attribution" href="https://leetify.com/" target="_blank" rel="noopener noreferrer" hidden>
         <img src="/web/leetify-attribution.png" alt="Data provided by Leetify" width="61" height="26">
       </a>
-      <div class="form" id="form" aria-label="Five most recent match results">
+      <span class="form-label">LAST 5</span>
+      <div class="form" id="form" role="group" aria-label="Five most recent match results, newest on the right">
         <span class="tile">–</span><span class="tile">–</span><span class="tile">–</span><span class="tile">–</span><span class="tile">–</span>
       </div>
     </header>
-
     <div class="player-row">
       <div class="identity">
         <div class="avatar" aria-hidden="true">
@@ -32,9 +30,15 @@
           <img id="avatar" alt="" referrerpolicy="no-referrer" hidden>
         </div>
         <div class="identity-text">
-          <strong id="name">Waiting for Steam</strong>
+          <div class="player-title">
+            <strong id="name" dir="auto">Waiting for Steam</strong>
+            <span id="phase" hidden></span>
+            <span id="mode" hidden></span>
+          </div>
           <span class="account" id="account">No account detected</span>
-          <span class="live" id="live" hidden></span>
+          <div id="live" hidden>
+            <span id="map"></span><span id="score"></span><span id="round"></span><span id="kda"></span>
+          </div>
         </div>
       </div>
       <div class="rating">
@@ -45,21 +49,20 @@
         </div>
       </div>
     </div>
-
     <section class="history" aria-labelledby="history-title">
       <div class="history-heading">
         <h1 id="history-title">LAST 20 MATCHES</h1>
-        <span class="match-count" id="match-count">0 / 20</span>
+        <span id="match-count"></span>
         <time id="updated">Waiting for profile</time>
-        <a id="profile-link" href="https://leetify.com/" target="_blank" rel="noopener noreferrer" hidden>View on Leetify</a>
+        <a id="profile-link" href="https://leetify.com/" target="_blank" rel="noopener noreferrer" hidden>View on Leetify ↗</a>
       </div>
       <dl class="stats">
-        <div><dd id="kd">—</dd><dt>K/D</dt></div>
-        <div><dd id="kr">—</dd><dt>K/R</dt></div>
-        <div><dd id="adr">—</dd><dt>ADR</dt></div>
-        <div><dd id="avg_kills">—</dd><dt>AVG KILLS</dt></div>
-        <div><dd id="hs_percent">—</dd><dt>HS%</dt></div>
-        <div><dd id="win_percent">—</dd><dt>WIN RATE</dt></div>
+        <div><dt title="Kills per death">K/D</dt><dd id="kd">—</dd></div>
+        <div><dt title="Kills per round">K/R</dt><dd id="kr">—</dd></div>
+        <div><dt title="Average damage per round">ADR</dt><dd id="adr">—</dd></div>
+        <div><dt>AVG KILLS</dt><dd id="avg_kills">—</dd></div>
+        <div><dt title="Headshot percentage">HS%</dt><dd id="hs_percent">—</dd></div>
+        <div><dt>WIN RATE</dt><dd id="win_percent">—</dd></div>
       </dl>
     </section>
   </main>

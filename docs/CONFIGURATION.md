@@ -2,7 +2,8 @@
 
 | Setting | How to change it |
 | --- | --- |
-| Selected Steam account | Open `http://127.0.0.1:3000/settings`. Enter an individual SteamID64, or clear it to restore automatic selection. |
+| Selected Steam account | Open `http://127.0.0.1:3000/settings`. Save a SteamID64 or numeric Steam profile URL. Clear the field and save to restore automatic selection. |
+| SteamID visibility | Enable **Hide SteamID on stream** and copy the new URL to OBS. The `?hide-id=1` option hides the numeric label. Your name, avatar and Leetify profile link can still identify you. |
 | Leetify key | Get an optional key from the [Leetify developer page](https://leetify.com/app/developer), then add `LEETIFY_API_KEY` as a Windows **user** environment variable. Reopen the launcher afterward. |
 | Local-only statistics | From Command Prompt in the project folder, run `run_overlay.bat --offline`. This disables Leetify sync for that process. |
 | OBS viewport | Use 640 × 180 in Browser Source properties. Apply the output scale in OBS. |

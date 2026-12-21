@@ -9,12 +9,16 @@ You need [Python 3.10+](https://www.python.org/downloads/windows/), [OBS Studio]
 3. If automatic setup cannot find CS2, right-click CS2 in Steam and choose **Manage → Browse local files**. Copy `gsi/gamestate_integration_cs2_obs_overlay.cfg` from this project to `game\csgo\cfg\` in the opened CS2 folder. Confirm the destination filename ends in `.cfg`.
 4. Start Steam, sign in, then run `run_overlay.bat`. Keep the command window open. Fully exit and restart CS2 after installing GSI.
 
-To sync Premier Rating and provider match stats, use a public Leetify profile connected to the same Steam account. Open `http://127.0.0.1:3000/settings` to check detection or enter a SteamID64 override.
+To sync Premier Rating and provider match stats, use a public Leetify profile connected to the same Steam account. Open `http://127.0.0.1:3000/settings` to check detection or save a SteamID64 or numeric Steam profile URL. Clear the field and choose **Save account** to restore automatic selection.
+
+![Overlay setup with fictional preview data](../assets/screenshots/settings.png)
+
+Select **Live** to check your real feed. **Sample** uses fictional data. Click **Copy URL** to copy the live source in either mode. Enable **Hide SteamID on stream** first to omit the number. Changing this option only changes the URL on this page. Paste the updated URL in OBS for it to take effect.
 
 ## Add the Browser Source
 
 1. In OBS, select a scene. Under **Sources**, click **+ → Browser**, choose **Create new**, and give it a name.
-2. Leave **Local file** off. Enter `http://127.0.0.1:3000/`. Set width to **640** and height to **180**. Keep default CSS and leave **Shutdown source when not visible** and **Refresh browser when scene becomes active** off for continuous updates.
+2. Leave **Local file** off. Paste the URL from Settings (`http://127.0.0.1:3000/` by default). Set width to **640** and height to **180**. Keep default CSS and leave **Shutdown source when not visible** and **Refresh browser when scene becomes active** off for continuous updates.
 3. Move the Browser Source above Game Capture in the source list. Right-click the Browser Source and choose **Transform → Reset Transform** if it was previously scaled or cropped. In **Edit Transform**, use top-left position alignment, zero crop and no bounding box.
 4. Drag it to a place with room for the game HUD or enter a position such as the examples below. Apply any scaling in OBS, keeping the browser viewport at 640 × 180. [OBS Browser Source reference](https://obsproject.com/kb/browser-source)
 

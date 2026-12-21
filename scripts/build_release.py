@@ -16,7 +16,8 @@ install_startup.bat install_startup.ps1 remove_startup.bat uninstall_startup.ps1
 gsi/gamestate_integration_cs2_obs_overlay.cfg
 examples/example_config.json examples/sample_gsi_payload.json
 web/index.html web/app.js web/styles.css web/settings.html web/settings.js web/settings.css web/leetify-attribution.png
-assets/screenshots/preview.png
+web/mark.svg web/astra.svg web/skyline.webp
+assets/screenshots/preview.png assets/screenshots/settings.png
 docs/INSTALLATION.md docs/CONFIGURATION.md docs/TROUBLESHOOTING.md docs/FAQ.md
 docs/ARCHITECTURE.md docs/API.md docs/THIRD_PARTY.md docs/LICENSING.md docs/PUBLISHING.md docs/RELEASE_NOTES.md
 CONTRIBUTING.md CODE_OF_CONDUCT.md docs/TEST_RESULTS.md

@@ -5,6 +5,7 @@
   const query = new URLSearchParams(location.search);
   const demo = query.get('demo') === '1';
   const sampleGsi = query.get('gsi-test') === '1';
+  const hideId = query.get('hide-id') === '1';
   const timestamp = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
   const datedTimestamp = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const results = { W: ['win', 'Win'], L: ['loss', 'Loss'], T: ['draw', 'Draw'] };
@@ -41,22 +42,25 @@
     }
   }
 
-  function liveDescription(map, player, result) {
-    const label = phaseNames[map?.phase];
-    if (!map?.name || !label) return '';
+  function renderMatch(map, player, result) {
+    const phase = phaseNames[map?.phase];
+    const visible = Boolean(map?.name && phase);
+    $('live').hidden = $('phase').hidden = $('mode').hidden = !visible;
+    if (!visible) return;
     const mapName = map.name.replace(/^de_/, '').replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
-    const parts = [matchModes[map.mode], mapName, label];
+    const outcome = { win: 'Win', loss: 'Loss', tie: 'Draw' }[result];
+    text('phase', outcome ? phase + ' · ' + outcome : phase);
+    text('mode', matchModes[map.mode] || '');
+    text('map', mapName);
     const ct = map.team_ct?.score;
     const t = map.team_t?.score;
-    if (Number.isInteger(ct) && Number.isInteger(t)) parts.push('CT ' + ct + '–' + t + ' T');
-    if (result) parts.push({ win: 'Win', loss: 'Loss', tie: 'Draw' }[result]);
-    if (map.phase === 'live' && Number.isInteger(map.round)) parts.push('R' + (map.round + 1));
-    if (player.team === 'CT' || player.team === 'T') parts.push(player.team);
+    text('score', Number.isInteger(ct) && Number.isInteger(t) ? `CT ${ct} – ${t} T` : '');
+    const round = map.phase === 'live' && Number.isInteger(map.round) ? 'R' + (map.round + 1) : '';
+    const team = ['CT', 'T'].includes(player.team) ? player.team : '';
+    text('round', [round, team].filter(Boolean).join(' · '));
     const { kills, deaths, assists } = player.match_stats || {};
-    if (Number.isInteger(kills) && Number.isInteger(deaths)) {
-      parts.push(kills + '/' + deaths + (Number.isInteger(assists) ? '/' + assists : '') + ' KDA');
-    }
-    return parts.filter(Boolean).join(' · ');
+    text('kda', Number.isInteger(kills) && Number.isInteger(deaths)
+      ? kills + '/' + deaths + (Number.isInteger(assists) ? '/' + assists : '') + ' KDA' : '');
   }
 
   const avatar = $('avatar');
@@ -68,24 +72,24 @@
     const player = game.player?.steamid && game.player.steamid === game.provider?.steamid
       && (!profile.steam_id || profile.steam_id === game.provider.steamid) ? game.player : {};
     const matchingAccount = !profile.steam_id || !game.provider?.steamid || profile.steam_id === game.provider.steamid;
-    const live = matchingAccount ? liveDescription(game.map, player, game.result) : '';
+    renderMatch(matchingAccount ? game.map : null, player, game.result);
     const id = profile.steam_id || game.provider?.steamid;
     const name = player.name || profile.name || (id ? 'Steam player' : 'Waiting for Steam');
     text('name', name);
     text('initials', player.name || profile.name ? Array.from(name.trim()).slice(0, 2).join('').toUpperCase() || 'CS' : 'CS');
-    text('account', demo || sampleGsi ? 'Sample player' : id ? 'SteamID ' + id : 'No account detected');
+    const account = demo || sampleGsi ? 'Sample player' : id ? 'SteamID ' + id : 'No account detected';
+    text('account', hideId ? '' : account);
+    $('account').hidden = hideId;
     const avatarUrl = profile.avatar || null;
     if (avatar.getAttribute('src') !== avatarUrl) {
       avatar.hidden = true;
       if (avatarUrl) avatar.src = avatarUrl;
       else avatar.removeAttribute('src');
     }
-    text('live', live);
-    $('live').hidden = !live;
-
     const band = profile.rating_band || 'unrated';
     if ($('widget').dataset.band !== band) $('widget').dataset.band = band;
     text('rating', Number.isFinite(profile.premier_rating) ? profile.premier_rating.toLocaleString('en-US') : '—');
+    $('rating').classList.toggle('long', $('rating').textContent.length > 6);
     const delta = profile.rating_change;
     $('delta').hidden = !Number.isFinite(delta);
     if (Number.isFinite(delta)) {
@@ -99,7 +103,7 @@
       const suffix = id.endsWith('_percent') ? '%' : '';
       text(id, Number.isFinite(value) ? value.toFixed(digits).replace(/\.0$/, '') + suffix : '—');
     }
-    text('match-count', (stats.match_count || 0) + ' / 20');
+    text('match-count', stats.match_count === 20 ? '' : (stats.match_count || 0) + ' / 20');
 
     const locallyRecorded = profile.history_source === 'local';
     const updated = locallyRecorded ? profile.history_updated_at : profile.updated_at;
@@ -128,8 +132,8 @@
       else render(data.profile, data.state);
     } catch {
       text('updated', 'Reconnecting…');
-      text('live', '');
-      $('live').hidden = true;
+      $('updated').removeAttribute('datetime');
+      renderMatch(null);
     } finally {
       window.setTimeout(poll, 2000);
     }
@@ -138,8 +142,8 @@
   $('sample').hidden = !(demo || sampleGsi);
   if (demo) {
     render({
-      name: 'Astra', premier_rating: 18420, rating_band: 'purple',
-      rating_change: 274, updated_at: Date.now() / 1000,
+      name: 'Astra', avatar: '/web/astra.svg', premier_rating: 18420, rating_band: 'purple',
+      rating_change: 274,
       last20: { kd: 1.28, kr: 0.86, adr: 90.3, avg_kills: 17.9, hs_percent: 53, win_percent: 70, match_count: 20 },
       recent_form: ['W', 'W', 'T', 'L', 'W'].map((result) => ({ result })),
     }, {
@@ -150,7 +154,7 @@
         player: { steamid: 'sample', name: 'Astra', team: 'CT', match_stats: { kills: 18, deaths: 9, assists: 4 } },
       },
     });
-    text('updated', 'Preview');
+    text('updated', '');
   } else {
     poll();
   }

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffc169"/><stop offset="1" stop-color="#ec5320"/></linearGradient>
+    <path id="ear" d="M32 57 12 42 5 11 26 19 32 17Z" fill="#171720"/>
+    <g id="fur">
+      <use href="#ear"/>
+      <path d="M8 15 22 21 12 30Z" fill="#f0682b"/>
+      <path d="M32 20 23 23 11 36 7 41 18 41 32 56Z" fill="#ff8031"/>
+      <path d="M10 41 15 33 26 42 32 54 27 53Z" fill="#fff2cf"/>
+      <path d="M32 26 26 27 18 31 23 30 30 40 32 46Z" fill="#ffbc56"/>
+      <path d="M13 27 27 36 29 44 24 39 18 37Z" fill="#151723"/>
+      <path d="M18 33 25 37 21 37Z" fill="white"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H64V64H0Z"/>
+  <circle cx="32" cy="36" r="26" fill="#ffde87"/>
+  <path d="M0 34 23 53 14 57 31 64H0M64 34 41 53 50 57 33 64H64" fill="#a02f21"/>
+  <use href="#fur"/><use href="#fur" transform="translate(64) scale(-1 1)"/>
+  <path d="M27 47H37L32 53Z" fill="#14151f"/>
+</svg>

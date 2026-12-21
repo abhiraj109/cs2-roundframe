@@ -1,6 +1,7 @@
 """Normalize Leetify's documented public responses for the overlay."""
 
 from datetime import datetime
+from http.client import HTTPException
 import json
 from math import isfinite
 import os
@@ -168,7 +169,7 @@ class LeetifyProvider:
                 if not isinstance(profile.get("recent_matches"), list):
                     profile["recent_matches"] = []
             exc.close()
-        except (URLError, OSError, ValueError) as exc:
+        except (HTTPException, URLError, OSError, ValueError, RecursionError) as exc:
             history_error = f"Match history unavailable ({type(exc).__name__})"
         result = parse_profile(profile, steam_id, matches)
         result.update(history_error=history_error, match_details=matches is not None, retry_after=retry_after)

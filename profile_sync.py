@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from http.client import HTTPException
 import logging
 import time
 from urllib.error import HTTPError, URLError
@@ -62,7 +63,7 @@ class ProfileSync:
         self.due = now + REFRESH_SECONDS
         try:
             result = self.provider.fetch(steam_id)
-        except (HTTPError, URLError, OSError, ValueError) as exc:
+        except (HTTPException, HTTPError, URLError, OSError, ValueError, RecursionError) as exc:
             code = exc.code if isinstance(exc, HTTPError) else None
             if isinstance(exc, PrivateProfile) or code in (403, 404, 410):
                 message = "Public Leetify profile unavailable for this Steam account."

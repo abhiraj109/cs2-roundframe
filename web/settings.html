@@ -3,39 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Roundframe for CS2 · One-time setup</title>
+  <title>Overlay setup · Roundframe for CS2</title>
+  <link rel="icon" href="/web/mark.svg">
   <link rel="stylesheet" href="/web/settings.css">
+  <script defer src="/web/settings.js"></script>
 </head>
 <body>
-  <main class="page">
-    <header class="header">
-      <div class="brand"><span class="brand-mark">CS2</span><div><b>ROUNDFRAME</b><small>PREMIER PROFILE OVERLAY</small></div></div>
-      <a href="/?demo=1" target="_blank" rel="noopener noreferrer">OPEN PREVIEW ↗</a>
-    </header>
-    <section class="intro">
-      <span class="eyebrow">SETUP ONCE</span>
-      <h1>Steam and profile sync</h1>
-      <p>The overlay detects your Steam account and refreshes your public Leetify profile while it runs.</p>
-    </section>
-    <section class="card">
-      <div class="section-head"><div><small>STEAM ACCOUNT</small><h2>Automatic detection</h2></div><span class="status-dot" id="status-dot"></span></div>
-      <p class="status-title" id="detect-title">Checking Steam…</p>
-      <p class="status-detail" id="detect-detail">Looking for the active Steam account in your local Steam config.</p>
-      <label class="field" for="steam-id">SteamID64 <span>Leave blank to use automatic detection</span></label>
-      <input id="steam-id" inputmode="numeric" autocomplete="off" maxlength="17" placeholder="7656119xxxxxxxxxx">
-      <div class="actions"><button id="save">SAVE ONCE</button><button id="refresh" class="secondary">SYNC NOW</button></div>
-      <p class="feedback" id="feedback" role="status">Checking profile status…</p>
-    </section>
-    <section class="card data-card">
-      <div class="section-head"><div><small>AUTOMATION</small><h2>What updates automatically</h2></div></div>
-      <div class="data-row"><b>Premier Rating</b><span>Public Leetify profile</span></div>
-      <div class="data-row"><b>Last 20 match stats</b><span>Processed Premier / matchmaking history</span></div>
-      <div class="data-row"><b>Last 5 match results</b><span>Wins, losses and draws from available history</span></div>
-      <div class="data-row"><b>Live player name and match state</b><span>CS2 Game State Integration</span></div>
-      <p class="note">A public Leetify profile with processed matches supplies the rating and full stats. When that history is unavailable, the overlay can use matches it recorded from CS2 locally.</p>
-    </section>
-    <footer><span>INDEPENDENT COMMUNITY OVERLAY</span><span>NOT AFFILIATED WITH VALVE OR LEETIFY</span></footer>
+  <header class="header">
+    <div class="wrap bar">
+      <div class="brand"><img src="/web/mark.svg" width="35" alt="">ROUND<span>FRAME</span></div>
+      <span class="game">CS2</span>
+      <span class="status" id="server" role="status">Connecting</span>
+      <button class="subtle" id="guide" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg>Setup guide</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>Overlay setup</h1>
+        <p>Connect your Steam account and add your stats to OBS.</p>
+      </div>
+      <a class="button secondary" href="/" id="open" target="_blank" rel="noopener noreferrer">Open overlay <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg></a>
+    </div>
+    <div class="layout">
+      <div class="column">
+        <section class="panel preview">
+          <div class="panel-head">
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M5 12q7-10 14 0-7 10-14 0Zm7-1.5a1.5 1.5 0 1 0 .01 0"/></svg>Overlay preview</h2>
+            <div class="switcher" role="group" aria-label="Preview data">
+              <button id="sample" aria-pressed="true">Sample</button>
+              <button id="live" aria-pressed="false">Live</button>
+            </div>
+            <button id="expand" class="subtle" aria-label="Expand preview" title="Expand preview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5"/></svg></button>
+          </div>
+          <div class="scene" id="scene">
+            <div class="frame-size">
+              <iframe id="preview" title="Sample overlay" width="640" height="180" src="/?demo=1"></iframe>
+            </div>
+            <button class="close" id="collapse" aria-label="Exit expanded preview" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+        </section>
+        <section class="panel source">
+          <div class="panel-head">
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2Zm8 14v3m-4 0h8"/></svg>OBS browser source</h2>
+            <span class="size">640 × 180 px</span>
+          </div>
+          <label for="url">Source URL</label>
+          <div class="url-row">
+            <div class="address"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 0l4-4a4.25 4.25 0 1 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4.25 4.25 0 1 0 6 6l2-2"/></svg><input id="url" readonly spellcheck="false"></div>
+            <button id="copy" class="primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 2"/></svg><span>Copy URL</span></button>
+          </div>
+          <div class="privacy">
+            <label><input type="checkbox" id="hide-id" role="switch">Hide SteamID on stream</label>
+            <span id="copy-status" role="status"></span>
+          </div>
+        </section>
+      </div>
+      <div class="column">
+        <section class="panel account">
+          <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a4.5 4.5 0 1 0 .01 0ZM4 21v-1q0-5 6-5h4q6 0 6 5v1"/></svg>Steam account</h2>
+          <div class="detection">
+            <strong class="status" id="detect-title">Checking Steam…</strong>
+            <p id="detect-detail">Looking for your active account.</p>
+          </div>
+          <form id="account-form">
+            <label for="steam-id">SteamID64 <span>Optional</span></label>
+            <input id="steam-id" autocomplete="off" spellcheck="false" placeholder="SteamID64 or profile URL" aria-describedby="hint feedback" disabled>
+            <p id="hint">Leave blank to detect your account automatically.</p>
+            <button id="save" class="secondary" disabled>Save account</button>
+            <p id="feedback" role="status"></p>
+          </form>
+        </section>
+        <section class="panel sources">
+          <div class="panel-head">
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Data sources</h2>
+            <button id="refresh" class="subtle" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></svg>Sync now</button>
+          </div>
+          <div class="provider">
+            <div><h3>Leetify</h3><span id="profile" class="status">Checking</span></div>
+            <p id="profile-detail">Premier Rating and match history</p>
+          </div>
+          <div class="provider">
+            <div><h3>CS2 Game State</h3><span id="gsi" class="status">Checking</span></div>
+            <p id="gsi-detail">Live player, map and score</p>
+          </div>
+          <p id="sync-status" role="status"></p>
+        </section>
+      </div>
+    </div>
+    <footer><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/></svg> Settings and local matches stay on this PC.</footer>
   </main>
-  <script src="/web/settings.js"></script>
+  <dialog id="help" aria-labelledby="help-title">
+    <form method="dialog"><button class="close" aria-label="Close guide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+    <h2 id="help-title">Set up Roundframe</h2>
+    <ol>
+      <li>Run <code>setup_once.bat</code> to install Game State Integration. Restart CS2 and keep <code>run_overlay.bat</code> running.</li>
+      <li>Sign in to Steam. To select another account, save its 17-digit ID or numeric Steam profile URL. Clear the field and save to switch back.</li>
+      <li>Choose whether to hide your SteamID, then copy the source URL. In OBS, add a <strong>Browser</strong> source, leave <strong>Local file</strong> off and paste the URL. Set width to <strong>640</strong> and height to <strong>180</strong>.</li>
+      <li>Join a CS2 match and select <strong>Live</strong> to check your feed. Sample data only appears in the preview.</li>
+    </ol>
+    <p>Premier Rating, ADR and headshot stats need a public Leetify profile. Roundframe can show results from completed matches recorded locally when provider history is unavailable.</p>
+  </dialog>
 </body>
 </html>
