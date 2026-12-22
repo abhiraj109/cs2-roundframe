@@ -70,6 +70,7 @@ def save_settings(values: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Enter a valid SteamID64 or clear the field for automatic detection.")
     cleaned = {"steam_id": steam_id}
     with SETTINGS_LOCK:
+        SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
         temporary = SETTINGS_FILE.with_suffix(".tmp")
         temporary.write_text(json.dumps(cleaned, indent=2), encoding="utf-8")
         temporary.replace(SETTINGS_FILE)

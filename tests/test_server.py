@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 from gsi_state import GameState
 from match_history import MatchHistory
 from profile_sync import ProfileSync
-from providers import LeetifyProvider, http_json, last20, parse_profile, rating_band
+from providers import LeetifyProvider, http_json, last20, parse_profile, rating_band, time_key
 from send_test_data import SAMPLE, STEAM_ID
 import server
 
@@ -64,6 +64,15 @@ class SteamTests(unittest.TestCase):
 
 
 class ProviderTests(unittest.TestCase):
+    def test_naive_timestamps_are_normalized_as_utc(self):
+        matches = [
+            {"id": "20", "finished_at": "2026-11-20T12:00:00", "data_source": "matchmaking",
+             "stats": [], "team_scores": []},
+            {"id": "19", "finished_at": "2026-11-19T12:00:00Z", "data_source": "matchmaking",
+             "stats": [], "team_scores": []},
+        ]
+        self.assertGreater(time_key(matches[0]), time_key(matches[1]))
+
     def test_rating_bands(self):
         for value, band in ((None, "unrated"), (4999, "grey"), (5000, "lightblue"), (10000, "blue"),
                             (15000, "purple"), (20000, "pink"), (25000, "red"), (30000, "gold")):

@@ -11,6 +11,7 @@ class MatchHistory:
         self.path = path
 
     def connect(self) -> sqlite3.Connection:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         db = sqlite3.connect(self.path)
         try:
             db.execute("""CREATE TABLE IF NOT EXISTS matches (
