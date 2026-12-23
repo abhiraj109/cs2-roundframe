@@ -157,7 +157,13 @@ class LeetifyProvider:
         retry_after = None
         try:
             response = http_json(f"{base}/matches?{query}", api_key)
-            if not isinstance(response, list):
+            if not isinstance(response, list) or any(
+                not isinstance(item, dict)
+                or not isinstance(item.get("id"), str) or not item["id"]
+                or not isinstance(item.get("data_source"), str)
+                or time_key(item) <= 0
+                for item in response
+            ):
                 raise ValueError("Unexpected Leetify match response")
             matches = response
         except HTTPError as exc:
