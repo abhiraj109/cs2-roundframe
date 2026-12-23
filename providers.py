@@ -1,6 +1,6 @@
 """Normalize Leetify's documented public responses for the overlay."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from http.client import HTTPException
 import json
 from math import isfinite
@@ -39,7 +39,9 @@ def rating_band(rating: float | None) -> str:
 def time_key(match: dict) -> float:
     try:
         timestamp = datetime.fromisoformat(match.get("finished_at", "").replace("Z", "+00:00"))
-        return timestamp.timestamp() if timestamp.tzinfo else 0
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        return timestamp.timestamp()
     except (ValueError, AttributeError, OSError, OverflowError):
         return 0
 
