@@ -138,7 +138,8 @@ class ProviderTests(unittest.TestCase):
 
     def test_match_endpoint_failure_keeps_previous_verified_history(self):
         profile = {"steam64_id": STEAM_ID, "privacy_mode": "public", "ranks": {"premier": 19309}}
-        for failure in (TimeoutError(), IncompleteRead(b"partial"), {"unexpected": []}):
+        for failure in (TimeoutError(), IncompleteRead(b"partial"), {"unexpected": []},
+                        [{"id": "17", "data_source": "matchmaking"}]):
             with self.subTest(failure=failure), patch("providers.http_json", side_effect=[
                 profile, [detail("15")], profile, failure,
             ]):
